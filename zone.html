@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game Zone - Premium Arcade</title>
+  <!-- Modern Gaming Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-dark: #080b12;
+      --card-bg: #111827;
+      --card-border: #1f293d;
+      --accent-purple: #8b5cf6;
+      --accent-cyan: #06b6d4;
+      --accent-glow: rgba(139, 92, 246, 0.35);
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --heart-red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding-bottom: 50px;
+      background-image: 
+        radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.15), transparent 40%),
+        radial-gradient(circle at 80% 20%, rgba(6, 182, 212, 0.08), transparent 30%);
+    }
+
+    /* Professional Header */
+    header {
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      border-bottom: 1px solid var(--card-border);
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .logo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      background: linear-gradient(135deg, #a855f7 0%, #06b6d4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 16px;
+    }
+
+    /* Search Box */
+    .search-container {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+
+    .search-box {
+      width: 100%;
+      max-width: 420px;
+      padding: 14px 22px;
+      font-size: 0.95rem;
+      border-radius: 30px;
+      border: 1px solid var(--card-border);
+      background-color: var(--card-bg);
+      color: var(--text-main);
+      outline: none;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .search-box:focus {
+      border-color: var(--accent-purple);
+      box-shadow: 0 0 18px var(--accent-glow);
+    }
+
+    .search-box::placeholder {
+      color: var(--text-muted);
+    }
+
+    /* Category Chips Filter Bar */
+    .category-chips-container {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .chip {
+      background: rgba(31, 41, 61, 0.5);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      padding: 7px 16px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+    }
+
+    .chip:hover {
+      color: var(--text-main);
+      border-color: var(--accent-cyan);
+      transform: translateY(-1px);
+    }
+
+    .chip.active {
+      background: rgba(6, 182, 212, 0.15);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      box-shadow: 0 0 12px rgba(6, 182, 212, 0.25);
+    }
+
+    /* View Filter Tabs & Management Bar */
+    .controls-bar {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .tab-container {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background-color: var(--card-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active, .tab-btn:hover {
+      background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+
+    .clear-action-btn {
+      background-color: transparent;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: var(--heart-red);
+      padding: 6px 14px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+      transition: all 0.2s ease;
+    }
+
+    .clear-action-btn:hover {
+      background-color: var(--heart-red);
+      color: #ffffff;
+    }
+
+    /* Game Grid */
+    .game-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 24px;
+    }
+
+    /* Game Card */
+    .game-card {
+      background-color: var(--card-bg);
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+
+    .game-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(139, 92, 246, 0.5);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), 0 0 15px rgba(139, 92, 246, 0.2);
+    }
+
+    /* Image Container & Aspect Ratio */
+    .card-img-container {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      background-color: #000;
+      position: relative;
+    }
+
+    .card-img-container img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .game-card:hover .card-img-container img {
+      transform: scale(1.08);
+    }
+
+    /* Category Badge Overlay */
+    .category-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(6, 182, 212, 0.5);
+      color: var(--accent-cyan);
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      backdrop-filter: blur(6px);
+      z-index: 2;
+    }
+
+    /* Heart Button Overlay */
+    .fav-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #94a3b8;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: all 0.2s ease;
+      z-index: 2;
+    }
+
+    .fav-btn:hover {
+      transform: scale(1.1);
+      background: rgba(15, 23, 42, 0.95);
+    }
+
+    .fav-btn.is-fav {
+      color: var(--heart-red);
+      text-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
+    }
+
+    .card-content {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .game-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--text-main);
+    }
+
+    .play-btn {
+      display: block;
+      width: 100%;
+      padding: 12px 0;
+      background: linear-gradient(135deg, var(--accent-purple), #7c3aed);
+      color: #ffffff;
+      text-align: center;
+      text-decoration: none;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+      border-radius: 10px;
+      transition: all 0.25s ease;
+      touch-action: manipulation;
+      box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
+    }
+
+    .play-btn:hover, .play-btn:active {
+      background: linear-gradient(135deg, #7c3aed, var(--accent-cyan));
+      box-shadow: 0 4px 18px rgba(6, 182, 212, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .no-results {
+      text-align: center;
+      color: var(--text-muted);
+      grid-column: 1 / -1;
+      padding: 60px 0;
+      font-size: 1.1rem;
+    }
+
+    @media (max-width: 480px) {
+      .game-grid {
+        grid-template-columns: 1fr;
+      }
+      .search-box {
+        max-width: 100%;
+      }
+      .logo {
+        font-size: 1.5rem;
+      }
+      .category-chips-container {
+        justify-content: flex-start;
+        overflow-x: auto;
+        padding-bottom: 8px;
+        flex-wrap: nowrap;
+        -webkit-overflow-scrolling: touch;
+      }
+      .chip {
+        flex-shrink: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">🎮 GAME ZONE</div>
+  </header>
+
+  <main class="container">
+    <!-- Search Bar -->
+    <div class="search-container">
+      <input type="text" id="searchInput" class="search-box" placeholder="🔍 Search games...">
+    </div>
+
+    <!-- Category Filter Chips -->
+    <div class="category-chips-container">
+      <button class="chip active" onclick="setCategory('all', this)">⚡ All Categories</button>
+      <button class="chip" onclick="setCategory('Multiplayer', this)">⚔️ Multiplayer</button>
+      <button class="chip" onclick="setCategory('Arcade', this)">👾 Arcade</button>
+      <button class="chip" onclick="setCategory('Puzzle', this)">🧩 Puzzle</button>
+    </div>
+
+    <!-- View Navigation & Action Controls -->
+    <div class="controls-bar">
+      <div class="tab-container">
+        <button class="tab-btn active" onclick="setFilter('all', this)">All Games</button>
+        <button class="tab-btn" onclick="setFilter('favorites', this)">❤️ Favorites</button>
+        <button class="tab-btn" onclick="setFilter('history', this)">🕒 Played History</button>
+      </div>
+      
+      <!-- Clear Trigger -->
+      <button id="clearActionBtn" class="clear-action-btn" onclick="handleClearAction()"></button>
+    </div>
+
+    <!-- Dynamic Game Grid -->
+    <div class="game-grid" id="gameGrid"></div>
+  </main>
+
+  <script>
+    const games = [
+      { id: "tic-tac-toe", title: "Tic-Tac-Toe", category: "Multiplayer", img: "tic-tac-toe.png", url: "https://tttgamo.netlify.app" },
+      { id: "arcade", title: "Catch the ball", category: "Arcade", img: "ball.jpg", url: "https://ttrrr6977-del.github.io/Catch-ball/" },
+      { id: "puzzle", title: "Match the image game", category: "Puzzle", img: "Puzzle.jpg", url: "https://ttrrr6977-del.github.io/Puzzle/" },
+    ];
+
+    let currentFilter = 'all';      // View filter: 'all' | 'favorites' | 'history'
+    let currentCategory = 'all';    // Category filter: 'all' | 'Racing' | 'Action' | ...
+
+    function getFavorites() {
+      return JSON.parse(localStorage.getItem('gz_favorites')) || [];
+    }
+
+    function toggleFavorite(id) {
+      let favs = getFavorites();
+      if (favs.includes(id)) {
+        favs = favs.filter(favId => favId !== id);
+      } else {
+        favs.push(id);
+      }
+      localStorage.setItem('gz_favorites', JSON.stringify(favs));
+      updateGrid();
+    }
+
+    function clearFavorites() {
+      if (confirm('Are you sure you want to clear all favorite games?')) {
+        localStorage.removeItem('gz_favorites');
+        updateGrid();
+      }
+    }
+
+    function getHistory() {
+      return JSON.parse(localStorage.getItem('gz_history')) || [];
+    }
+
+    function recordPlayed(id) {
+      let history = getHistory().filter(hId => hId !== id);
+      history.unshift(id);
+      localStorage.setItem('gz_history', JSON.stringify(history));
+    }
+
+    function clearHistory() {
+      if (confirm('Are you sure you want to clear your played history?')) {
+        localStorage.removeItem('gz_history');
+        updateGrid();
+      }
+    }
+
+    function shuffleArray(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+    }
+
+    function setFilter(filterType, element) {
+      currentFilter = filterType;
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      element.classList.add('active');
+      updateGrid();
+    }
+
+    function setCategory(categoryName, element) {
+      currentCategory = categoryName;
+      document.querySelectorAll('.chip').forEach(chip => chip.classList.remove('active'));
+      element.classList.add('active');
+      updateGrid();
+    }
+
+    function handleClearAction() {
+      if (currentFilter === 'favorites') clearFavorites();
+      if (currentFilter === 'history') clearHistory();
+    }
+
+    function updateGrid() {
+      const query = document.getElementById('searchInput').value.toLowerCase().trim();
+      const favorites = getFavorites();
+      const history = getHistory();
+      const clearBtn = document.getElementById('clearActionBtn');
+
+      let displayList = [...games];
+
+      // Manage Clear Button Visibility
+      if (currentFilter === 'favorites' && favorites.length > 0) {
+        clearBtn.style.display = 'inline-block';
+        clearBtn.innerText = '🗑️ Clear Favorites';
+      } else if (currentFilter === 'history' && history.length > 0) {
+        clearBtn.style.display = 'inline-block';
+        clearBtn.innerText = '🗑️ Clear Played History';
+      } else {
+        clearBtn.style.display = 'none';
+      }
+
+      // 1. Tab View Filter
+      if (currentFilter === 'favorites') {
+        displayList = displayList.filter(g => favorites.includes(g.id));
+      } else if (currentFilter === 'history') {
+        displayList = history.map(id => games.find(g => g.id === id)).filter(Boolean);
+      }
+
+      // 2. Category Filter Button
+      if (currentCategory !== 'all') {
+        displayList = displayList.filter(g => g.category.toLowerCase() === currentCategory.toLowerCase());
+      }
+
+      // 3. Search Query Filter (Title or Category)
+      if (query) {
+        displayList = displayList.filter(g => 
+          g.title.toLowerCase().includes(query) || 
+          g.category.toLowerCase().includes(query)
+        );
+      }
+
+      renderGames(displayList);
+    }
+
+    function renderGames(gameList) {
+      const grid = document.getElementById('gameGrid');
+      const favorites = getFavorites();
+      grid.innerHTML = '';
+
+      if (gameList.length === 0) {
+        grid.innerHTML = `<p class="no-results">No games found matching your active filters.</p>`;
+        return;
+      }
+
+      gameList.forEach(game => {
+        const isFav = favorites.includes(game.id);
+        const card = document.createElement('article');
+        card.className = 'game-card';
+        card.innerHTML = `
+          <div class="card-img-container">
+            <span class="category-badge">${game.category}</span>
+            <img src="${game.img}" alt="${game.title}" loading="lazy">
+            <button class="fav-btn ${isFav ? 'is-fav' : ''}" onclick="toggleFavorite('${game.id}')" title="Toggle Favorite">
+              ♥
+            </button>
+          </div>
+          <div class="card-content">
+            <h2 class="game-title">${game.title}</h2>
+            <a href="${game.url}" target="_blank" rel="noopener noreferrer" class="play-btn" onclick="recordPlayed('${game.id}')">
+              PLAY NOW
+            </a>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // Initial Execution
+    shuffleArray(games);
+    updateGrid();
+
+    // Search Listener
+    document.getElementById('searchInput').addEventListener('input', updateGrid);
+  </script>
+
+</body>
+</html>
