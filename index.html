@@ -651,6 +651,55 @@
       height: 100%;
       border: none;
     }
+
+    /* Fast Real Game Loader Overlay (1% - 100%) */
+    .game-loader-overlay {
+      position: absolute;
+      inset: 0;
+      background: var(--bg-dark);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 5;
+      transition: opacity 0.2s ease;
+    }
+
+    .game-loader-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .game-loader-percent {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--accent-cyan);
+      text-shadow: 0 0 16px rgba(6, 182, 212, 0.45);
+    }
+
+    .game-loader-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+    }
+
+    .game-loader-track {
+      width: min(320px, 80vw);
+      height: 8px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .game-loader-bar {
+      height: 100%;
+      width: 1%;
+      background: linear-gradient(90deg, var(--accent-purple), var(--accent-cyan));
+      transition: width 0.08s linear;
+    }
   </style>
 </head>
 <body>
@@ -751,11 +800,21 @@
       </div>
     </div>
     <div class="game-iframe-container">
+      <div id="gameLoaderOverlay" class="game-loader-overlay">
+        <div class="game-loader-percent" id="gameLoaderPercent">1%</div>
+        <div class="game-loader-track">
+          <div class="game-loader-bar" id="gameLoaderBar"></div>
+        </div>
+        <div class="game-loader-label" id="gameLoaderLabel">Loading game...</div>
+      </div>
       <iframe id="gameIframe" src="" allowfullscreen></iframe>
     </div>
   </div>
 
   <script>
+    // Connected to your Firebase Realtime Database so all users & devices see creator games permanently until deleted by creator
+    const CLOUD_DB_URL = 'https://login-c8344-default-rtdb.firebaseio.com/creator_games.json';
+
     const games = [
       { id: "tic-tac-toe", title: "Tic-Tac-Toe", category: "Multiplayer", img: "tic-tac-toe.png", url: "https://tttgamo.netlify.app" },
       { id: "arcade", title: "Catch the ball", category: "Arcade", img: "ball.jpg", url: "https://ttrrr6977-del.github.io/Catch-ball/" },
@@ -804,10 +863,11 @@
       }
     }
 
-    function shuffleArray(array) {
-      for (let i = array.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [array[i], array[j]] = [array[j], array[i]];
+    // Rotate list on refresh: game at index 0 moves to the end
+    function rotateGamesOnRefresh(arr) {
+      if (arr.length > 1) {
+        const first = arr.shift();
+        arr.push(first);
       }
     }
 
@@ -920,21 +980,75 @@
       });
     }
 
-    /* ================= IN-APP IFRAME PLAYER ================= */
+    /* ================= IN-APP IFRAME PLAYER & FAST REAL LOADER ================= */
+    let loaderInterval = null;
+    let loaderTimeout = null;
+
+    function setLoaderProgress(pct, labelText) {
+      const clamped = Math.max(1, Math.min(100, Math.round(pct)));
+      document.getElementById('gameLoaderPercent').innerText = `${clamped}%`;
+      document.getElementById('gameLoaderBar').style.width = `${clamped}%`;
+      if (labelText) {
+        document.getElementById('gameLoaderLabel').innerText = labelText;
+      }
+    }
+
+    function finishGameLoader() {
+      clearInterval(loaderInterval);
+      clearTimeout(loaderTimeout);
+      setLoaderProgress(100, 'Ready!');
+      setTimeout(() => {
+        document.getElementById('gameLoaderOverlay').classList.add('hidden');
+      }, 140);
+    }
+
     function launchGame(id, urlEncoded, titleEncoded) {
       const url = decodeURIComponent(urlEncoded);
       const title = decodeURIComponent(titleEncoded);
 
       recordPlayed(id);
 
+      clearInterval(loaderInterval);
+      clearTimeout(loaderTimeout);
+
+      const overlay = document.getElementById('gameLoaderOverlay');
+      overlay.classList.remove('hidden');
+      let progress = 1;
+      setLoaderProgress(progress, 'Loading game...');
+
       document.getElementById('playerModalTitle').innerText = title;
-      document.getElementById('gameIframe').src = url;
       document.getElementById('playerExternalLink').href = url;
       document.getElementById('gamePlayerOverlay').classList.add('active');
+
+      const iframe = document.getElementById('gameIframe');
+      iframe.onload = () => {
+        finishGameLoader();
+      };
+      iframe.src = url;
+
+      // Fast speed-adaptive climb from 1% up to 92% while waiting for iframe load
+      const startTime = performance.now();
+      loaderInterval = setInterval(() => {
+        const elapsed = performance.now() - startTime;
+        // Fast initial movement; slows gently near 92% until real onload fires
+        const target = Math.min(92, 1 + (elapsed / 18));
+        if (target > progress) {
+          progress = target;
+          setLoaderProgress(progress);
+        }
+      }, 45);
+
+      // Safety cap so a slow/blocked iframe never holds the loader for long
+      loaderTimeout = setTimeout(() => {
+        finishGameLoader();
+      }, 2500);
     }
 
     function closeGamePlayer() {
+      clearInterval(loaderInterval);
+      clearTimeout(loaderTimeout);
       document.getElementById('gamePlayerOverlay').classList.remove('active');
+      document.getElementById('gameIframe').onload = null;
       document.getElementById('gameIframe').src = '';
     }
 
@@ -945,13 +1059,55 @@
       return JSON.parse(localStorage.getItem(CREATOR_STORAGE_KEY)) || [];
     }
 
-    function loadCreatorGamesIntoMain() {
-      const savedGames = getCreatorGames();
+    async function fetchSharedCreatorGames() {
+      if (!CLOUD_DB_URL) return getCreatorGames();
+      try {
+        const res = await fetch(CLOUD_DB_URL, { cache: 'no-store' });
+        if (!res.ok) return getCreatorGames();
+        const data = await res.json();
+        const list = Array.isArray(data) ? data.filter(Boolean) : [];
+        localStorage.setItem(CREATOR_STORAGE_KEY, JSON.stringify(list));
+        return list;
+      } catch (e) {
+        return getCreatorGames();
+      }
+    }
+
+    async function saveSharedCreatorGames(list) {
+      localStorage.setItem(CREATOR_STORAGE_KEY, JSON.stringify(list));
+      if (!CLOUD_DB_URL) return true;
+      const res = await fetch(CLOUD_DB_URL, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(list)
+      });
+      if (!res.ok) throw new Error('Cloud save failed');
+      return true;
+    }
+
+    function syncMainGamesList(savedGames) {
+      const savedIds = new Set(savedGames.map(g => g.id));
+      // Remove stale creator entries
+      for (let i = games.length - 1; i >= 0; i--) {
+        if (games[i].id.startsWith('creator-') && !savedIds.has(games[i].id)) {
+          games.splice(i, 1);
+        }
+      }
+      // Add or update creator games
       savedGames.forEach(sg => {
-        if (!games.some(g => g.id === sg.id)) {
+        const idx = games.findIndex(g => g.id === sg.id);
+        if (idx !== -1) {
+          games[idx] = { ...games[idx], ...sg };
+        } else {
           games.unshift(sg);
         }
       });
+    }
+
+    async function loadCreatorGamesIntoMain() {
+      const savedGames = await fetchSharedCreatorGames();
+      syncMainGamesList(savedGames);
+      rotateGamesOnRefresh(games);
       updateGrid();
     }
 
@@ -1016,7 +1172,7 @@
       const category = document.getElementById('creatorGameCategory').value.trim();
       const fileInput = document.getElementById('creatorGameFile');
 
-      const saveGameData = (imgData) => {
+      const saveGameData = async (imgData) => {
         try {
           let savedGames = getCreatorGames();
 
@@ -1056,12 +1212,12 @@
             games.unshift(newGame);
           }
 
-          localStorage.setItem(CREATOR_STORAGE_KEY, JSON.stringify(savedGames));
+          await saveSharedCreatorGames(savedGames);
           resetCreatorForm();
           updateGrid();
           renderCreatorGamesList();
         } catch (err) {
-          alert('Storage limit reached! Please choose a smaller image or delete older custom games.');
+          alert('Storage limit reached or cloud sync failed! Please choose a smaller image or delete older custom games.');
         }
       };
 
@@ -1093,11 +1249,16 @@
       document.getElementById('creatorSubmitBtn').innerText = '💾 UPDATE GAME';
     }
 
-    function deleteCreatorGame(id) {
+    async function deleteCreatorGame(id) {
       if (!confirm('Are you sure you want to delete this game? It will be permanently removed.')) return;
 
       const updatedSaved = getCreatorGames().filter(g => g.id !== id);
-      localStorage.setItem(CREATOR_STORAGE_KEY, JSON.stringify(updatedSaved));
+      try {
+        await saveSharedCreatorGames(updatedSaved);
+      } catch (err) {
+        alert('Could not sync deletion to cloud storage.');
+        return;
+      }
 
       const index = games.findIndex(g => g.id === id);
       if (index !== -1) {
